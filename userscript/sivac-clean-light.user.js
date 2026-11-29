@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SIVAC Clean Light
 // @namespace    https://github.com/ArthurWillers/sivac-clean-light
-// @version      1.2.0
+// @version      1.2.1
 // @description  Tema claro moderno, select com busca, drag-and-drop de certificados e melhorias de layout para o SIVAC (IFFar FW).
 // @author       ArthurWillers
 // @match        https://www2.fw.iffarroupilha.edu.br/sivac*
@@ -41,6 +41,8 @@ body.body-login {
   color: var(--sv-text) !important;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   min-height: 100vh;
+  overflow-x: hidden !important;
+  max-width: 100% !important;
 }
 
 a:not(.btn):not(.nav-link):not(.navbar-brand):not(.dropdown-item) {
@@ -620,12 +622,9 @@ body > .px-sm-3 .row > [class*="col"] {
 }
 
 /* Custom wrapped & searchable select */
+select.sv-hidden-select,
 .sv-hidden-select {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
+  display: none !important;
 }
 
 .sv-select {
