@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "SIVAC Clean Light",
+  "version": "1.2.0",
+  "description": "Clean modern light theme + UX enhancements for IFFar SIVAC.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www2.fw.iffarroupilha.edu.br/sivac*",
+        "https://www2.fw.iffarroupilha.edu.br/sivac/*"
+      ],
+      "css": ["sivac.css"],
+      "js": ["sivac.js"],
+      "run_at": "document_end"
+    }
+  ]
+}
