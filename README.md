@@ -1,6 +1,6 @@
 # SIVAC Clean Light
 
-Tema claro moderno e melhorias de usabilidade para o **SIVAC** ([`https://www2.fw.iffarroupilha.edu.br/sivac`](https://www2.fw.iffarroupilha.edu.br/sivac)) do IFFar — Campus Frederico Westphalen.
+Tema claro moderno e melhorias de usabilidade para o **SIVAC** (<a href="https://www2.fw.iffarroupilha.edu.br/sivac" target="_blank" rel="noopener noreferrer"><code>https://www2.fw.iffarroupilha.edu.br/sivac</code></a>) do IFFar — Campus Frederico Westphalen.
 
 ## O que muda
 
@@ -18,11 +18,11 @@ Tema claro moderno e melhorias de usabilidade para o **SIVAC** ([`https://www2.f
 Usando **Tampermonkey** ou **Violentmonkey**, a instalação é feita em 1 clique e recebe atualizações automáticas:
 
 1. Instale uma extensão de userscripts no seu navegador:
-   - **Chrome / Brave / Edge / Opera / Vivaldi**: [Violentmonkey](https://chromewebstore.google.com/detail/violentmonkey/jinjaccalgkegednnccohejagnlnfdag) ou [Tampermonkey](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo)
-   - **Firefox / Zen / LibreWolf**: [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/) ou [Tampermonkey](https://addons.mozilla.org/firefox/addon/tampermonkey/)
+   - **Chrome / Brave / Edge / Opera / Vivaldi**: <a href="https://chromewebstore.google.com/detail/violentmonkey/jinjaccalgkegednnccohejagnlnfdag" target="_blank" rel="noopener noreferrer">Violentmonkey</a> ou <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener noreferrer">Tampermonkey</a>
+   - **Firefox / Zen / LibreWolf**: <a href="https://addons.mozilla.org/firefox/addon/violentmonkey/" target="_blank" rel="noopener noreferrer">Violentmonkey</a> ou <a href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey</a>
 2. Clique no link abaixo para instalar o script:
 
-   👉 **[Instalar SIVAC Clean Light (.user.js)](https://raw.githubusercontent.com/ArthurWillers/sivac-clean-light/main/userscript/sivac-clean-light.user.js)**
+   👉 **<a href="https://raw.githubusercontent.com/ArthurWillers/sivac-clean-light/main/userscript/sivac-clean-light.user.js" target="_blank" rel="noopener noreferrer">Instalar SIVAC Clean Light (.user.js)</a>**
 
 3. Na aba que abrir, clique em **Instalar** / **Confirmar instalação**.
 4. Acesse o SIVAC e recarregue a página (`F5`).
@@ -31,7 +31,7 @@ Usando **Tampermonkey** ou **Violentmonkey**, a instalação é feita em 1 cliqu
 
 ## Opção 2 — Instalar como Extensão (sem Tampermonkey)
 
-Baixe o arquivo **`sivac-clean-light.zip`** na página de [**Releases**](https://github.com/ArthurWillers/sivac-clean-light/releases/latest) e extraia a pasta no seu computador (ou faça `git clone` deste repositório e use a pasta `extension/`).
+Baixe o arquivo **`sivac-clean-light.zip`** na página de <a href="https://github.com/ArthurWillers/sivac-clean-light/releases/latest" target="_blank" rel="noopener noreferrer"><strong>Releases</strong></a> e extraia a pasta no seu computador (ou faça `git clone` deste repositório e use a pasta `extension/`).
 
 ### Google Chrome / Chromium
 1. Abra `chrome://extensions` na barra de endereços.
