@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SIVAC Clean Light
 // @namespace    https://github.com/ArthurWillers/sivac-clean-light
-// @version      1.2.1
+// @version      1.2.2
 // @description  Tema claro moderno, select com busca, drag-and-drop de certificados e melhorias de layout para o SIVAC (IFFar FW).
 // @author       ArthurWillers
 // @match        https://www2.fw.iffarroupilha.edu.br/sivac*
@@ -41,7 +41,9 @@ body.body-login {
   color: var(--sv-text) !important;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   min-height: 100vh;
-  overflow-x: hidden !important;
+  width: 100% !important;
+  margin: 0 !important;
+  overflow-x: clip !important;
   max-width: 100% !important;
 }
 

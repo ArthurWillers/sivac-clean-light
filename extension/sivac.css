@@ -25,7 +25,9 @@ body.body-login {
   color: var(--sv-text) !important;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   min-height: 100vh;
-  overflow-x: hidden !important;
+  width: 100% !important;
+  margin: 0 !important;
+  overflow-x: clip !important;
   max-width: 100% !important;
 }
 
