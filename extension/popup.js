@@ -5,6 +5,11 @@
     enableFileDrop: true,
     enableSearchSelect: true,
     enableHoursGuard: true,
+    enableHideStudent: true,
+    enableListTools: true,
+    enableDashboard: true,
+    enableFormHelpers: true,
+    enableExtras: true,
   };
 
   const keys = Object.keys(DEFAULTS);

@@ -5,6 +5,11 @@
     enableFileDrop: true,
     enableSearchSelect: true,
     enableHoursGuard: true,
+    enableHideStudent: true,
+    enableListTools: true,
+    enableDashboard: true,
+    enableFormHelpers: true,
+    enableExtras: true,
   };
 
   let settings = { ...DEFAULTS };
@@ -15,15 +20,43 @@
     const existing = document.getElementById(CSS_LINK_ID);
     if (active) {
       if (existing) return;
-      const link = document.createElement("link");
-      link.id = CSS_LINK_ID;
-      link.rel = "stylesheet";
-      link.href = chrome.runtime.getURL("sivac.css");
-      (document.head || document.documentElement).appendChild(link);
+      let node;
+      // Userscript build inlines the stylesheet as SV_INLINE_CSS.
+      if (typeof SV_INLINE_CSS === "string") {
+        node = document.createElement("style");
+        node.textContent = SV_INLINE_CSS;
+      } else {
+        node = document.createElement("link");
+        node.rel = "stylesheet";
+        node.href = chrome.runtime.getURL("sivac.css");
+      }
+      node.id = CSS_LINK_ID;
+      (document.head || document.documentElement).appendChild(node);
     } else if (existing) {
       existing.remove();
     }
   };
+
+  // Helpers
+  const norm = (s) =>
+    (s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .toLowerCase()
+      .trim();
+  const num = (s) => {
+    const m = String(s || "").replace(",", ".").match(/-?\d+(\.\d+)?/);
+    return m ? Number(m[0]) : NaN;
+  };
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const fmtH = (h) => `${Number.isInteger(h) ? h : h.toFixed(1).replace(".", ",")}h`;
+  const path = () => location.pathname.replace(/\/*$/, "/");
 
   // 1. Prevent negative hours on #id_horas
   const enhanceHoursGuard = () => {
@@ -178,6 +211,7 @@
     });
 
     search.addEventListener("input", () => renderOptions(search.value));
+    select.addEventListener("change", syncTrigger);
     document.addEventListener("click", (e) => {
       if (!wrapper.contains(e.target)) wrapper.classList.remove("is-open");
     });
@@ -190,8 +224,441 @@
     syncTrigger();
   };
 
+  // 4. Hide "Estudante" column on the activities list (it's always the logged user)
+  const enhanceHideStudent = () => {
+    const th = document.querySelector("#submit_autor")?.closest("th");
+    if (!th || th.dataset.svHidden) return;
+    const table = th.closest("table");
+    if (!table) return;
+    const idx = th.cellIndex;
+    const rows = Array.from(table.querySelectorAll("tr.elementos_tabela"));
+    // Only hide when every row has the same student (staff views list many students).
+    const names = new Set(rows.map((tr) => norm(tr.cells[idx]?.textContent)));
+    if (names.size > 1) return;
+    th.dataset.svHidden = "1";
+    table.querySelectorAll("tr").forEach((tr) => tr.cells[idx]?.classList.add("sv-col-hidden"));
+  };
+
+  // 5. Activities list: safe search, status filter, summary, clickable rows
+  const STATUS = [
+    { key: "pendente", label: "Em análise" },
+    { key: "aprovado", label: "Aprovadas" },
+    { key: "recusado", label: "Recusadas" },
+    { key: "erro", label: "Com erro" },
+  ];
+
+  const enhanceListTools = () => {
+    const search = document.getElementById("barra_pesquisa");
+    if (!search || search.dataset.svEnhanced) return;
+    const rows = Array.from(document.querySelectorAll("tr.elementos_tabela"));
+    const table = rows[0]?.closest("table") || document.querySelector(".px-sm-3 table");
+    if (!table) return;
+
+    // Replace the original input: site's handler runs eval() on what you type.
+    const fresh = search.cloneNode(false);
+    fresh.removeAttribute("onkeyup");
+    fresh.removeAttribute("oninput");
+    fresh.dataset.svEnhanced = "1";
+    fresh.value = "";
+    fresh.placeholder = "Buscar por título, data ou situação…  (atalho: /)";
+    search.replaceWith(fresh);
+
+    const data = rows.map((tr) => {
+      const link = tr.querySelector("a[href]");
+      const badge = tr.querySelector("[class*='situacao_']");
+      const statusKey = badge ? (badge.className.match(/situacao_(\w+)/) || [])[1] : null;
+      const hoursCell = tr.querySelector("td.form-horas");
+      const text = norm(
+        Array.from(tr.cells)
+          .filter((c) => !c.classList.contains("sv-col-hidden"))
+          .map((c) => c.textContent)
+          .join(" "),
+      );
+      return { tr, link, statusKey, hours: num(hoursCell?.textContent) || 0, text };
+    });
+
+    // Summary bar
+    const bar = el("div", "sv-summary");
+    const count = el("span", "sv-summary-count");
+    bar.appendChild(count);
+    let activeStatus = null;
+    const chips = [];
+    STATUS.forEach(({ key, label }) => {
+      const items = data.filter((d) => d.statusKey === key);
+      if (!items.length) return;
+      const hours = items.reduce((s, d) => s + d.hours, 0);
+      const chip = el("button", `sv-chip sv-chip-${key}`);
+      chip.type = "button";
+      chip.dataset.key = key;
+      chip.title = "Clique para filtrar";
+      chip.append(el("b", null, String(items.length)), ` ${label} · ${fmtH(hours)}`);
+      chip.addEventListener("click", () => {
+        activeStatus = activeStatus === key ? null : key;
+        chips.forEach((c) => c.classList.toggle("is-active", c.dataset.key === activeStatus));
+        apply();
+      });
+      chips.push(chip);
+      bar.appendChild(chip);
+    });
+    (fresh.closest(".div_barra_pesquisa") || fresh).after(bar);
+
+    // Empty state row
+    const colCount = table.querySelector("tr")?.cells.length || 6;
+    const emptyRow = el("tr", "sv-empty-row");
+    const emptyCell = el("td", null, rows.length ? "Nenhuma atividade encontrada." : "Você ainda não cadastrou atividades.");
+    emptyCell.colSpan = colCount;
+    emptyRow.appendChild(emptyCell);
+    (rows[0]?.parentNode || table.tBodies[0] || table).appendChild(emptyRow);
+
+    const apply = () => {
+      const terms = norm(fresh.value).split(" ").filter(Boolean);
+      let shown = 0;
+      let shownHours = 0;
+      data.forEach((d) => {
+        const ok =
+          (!activeStatus || d.statusKey === activeStatus) && terms.every((t) => d.text.includes(t));
+        d.tr.style.display = ok ? "" : "none";
+        if (ok) {
+          shown++;
+          shownHours += d.hours;
+        }
+      });
+      emptyRow.style.display = shown ? "none" : "";
+      count.textContent =
+        shown === data.length
+          ? `${data.length} atividade${data.length === 1 ? "" : "s"} · ${fmtH(shownHours)}`
+          : `Mostrando ${shown} de ${data.length} · ${fmtH(shownHours)}`;
+    };
+
+    ["input", "keyup", "keydown", "search", "change"].forEach((ev) =>
+      fresh.addEventListener(ev, (e) => {
+        e.stopPropagation(); // keep any delegated site handler away
+        if (ev === "keydown" && e.key === "Escape") fresh.value = "";
+        if (ev !== "keydown") apply();
+      }),
+    );
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName)) return;
+      e.preventDefault();
+      fresh.focus();
+    });
+
+    // Whole row opens the activity
+    data.forEach(({ tr, link }) => {
+      if (!link) return;
+      tr.classList.add("sv-row-link");
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("a, button, input")) return;
+        if (window.getSelection()?.toString()) return;
+        if (e.ctrlKey || e.metaKey) window.open(link.href, "_blank");
+        else location.href = link.href;
+      });
+    });
+
+    apply();
+  };
+
+  // Category table parser (dashboard): Map<normalized name, {validada, limite}>
+  const parseCategoryTable = (root) => {
+    const map = new Map();
+    root.querySelectorAll(".card .table tr").forEach((tr) => {
+      const tds = tr.querySelectorAll("td");
+      if (tds.length < 3) return;
+      map.set(norm(tds[0].textContent), {
+        validada: num(tds[1].textContent) || 0,
+        limite: num(tds[2].textContent),
+      });
+    });
+    return map;
+  };
+
+  // 6. Dashboard: progress bars and projection with hours under review
+  const enhanceDashboard = () => {
+    if (!document.querySelector(".pricing-card-title") || document.body.dataset.svDash) return;
+    document.body.dataset.svDash = "1";
+
+    const cards = {};
+    document.querySelectorAll(".card").forEach((card) => {
+      const head = card.querySelector(".card-header");
+      const value = card.querySelector(".pricing-card-title");
+      if (head && value) {
+        cards[norm(head.textContent)] = {
+          card,
+          value: num(value.textContent),
+          body: card.querySelector(".card-body"),
+          text: (card.querySelector(".card-body p")?.textContent || "").replace(/\s+/g, " ").trim(),
+        };
+      }
+    });
+
+    const progress = cards["progresso"];
+    const val = cards["horas validadas"];
+    const pend = cards["horas pendentes"];
+    const anal = cards["horas em analise"];
+    const validadas = val?.value;
+    const analise = anal?.value || 0;
+    const reqMatch = val?.text.match(/(\d+)\s*horas/);
+    const required = reqMatch ? Number(reqMatch[1]) : NaN;
+    const oldRow = progress?.card.closest(".row");
+
+    // Rebuild the 4 uneven cards as one hero card + compact stat tiles.
+    if (progress && oldRow && required > 0 && !Number.isNaN(validadas)) {
+      const pv = Math.min(100, (validadas / required) * 100);
+      const pa = Math.min(100 - pv, (analise / required) * 100);
+      const faltam = Math.max(0, required - validadas - analise);
+
+      const hero = el("div", "card sv-hero");
+      const top = el("div", "sv-hero-top");
+
+      const left = el("div", "sv-hero-pct");
+      left.append(el("span", "sv-hero-label", "Progresso"), el("strong", null, `${Math.round(pv)}%`));
+      const status = progress.body.querySelector("p")?.cloneNode(true);
+      if (status) left.appendChild(status);
+
+      const right = el("div", "sv-hero-right");
+      const head = el("div", "sv-hero-bar-head");
+      head.append(
+        el("span", null, `${fmtH(validadas)} de ${fmtH(required)}`),
+        el("span", "sv-dim", analise > 0 ? `${Math.round(pv + pa)}% se as atividades em análise forem aprovadas` : ""),
+      );
+      const track = el("div", "sv-progress sv-progress-lg");
+      const segV = el("span", "sv-progress-ok");
+      segV.style.width = `${pv}%`;
+      const segA = el("span", "sv-progress-wait");
+      segA.style.width = `${pa}%`;
+      track.append(segV, segA);
+      const legend = el("div", "sv-legend");
+      [
+        ["ok", "Validadas", validadas],
+        ["wait", "Em análise", analise],
+        ["left", "Faltam", faltam],
+      ].forEach(([k, label, h]) => {
+        const item = el("span", `sv-legend-item sv-legend-${k}`);
+        item.append(el("i"), `${label} `, el("b", null, fmtH(h)));
+        legend.appendChild(item);
+      });
+      right.append(head, track, legend);
+      top.append(left, right);
+
+      const stats = el("div", "sv-stats");
+      const tile = (label, value, sub) => {
+        const t = el("div", "sv-stat");
+        t.append(el("span", "sv-stat-label", label), el("strong", null, value), el("span", "sv-stat-sub", sub));
+        stats.appendChild(t);
+      };
+      tile("Horas validadas", fmtH(validadas), `de ${fmtH(required)} exigidas para concluir`);
+      if (pend) {
+        const m = pend.text.match(/em (\d{4}).*?de (\d+)\s*h\/ano/);
+        tile("Horas pendentes", fmtH(pend.value), m ? `≈ ${m[2]}h/ano para concluir em ${m[1]}` : pend.text);
+      }
+      if (anal) {
+        const m = anal.text.match(/(\d+)\s*atividades?/);
+        tile("Em análise", fmtH(analise), m ? `${m[1]} atividade${m[1] === "1" ? "" : "s"} aguardando a comissão` : anal.text);
+      }
+
+      hero.append(top, stats);
+      oldRow.before(hero);
+      oldRow.classList.add("sv-hidden");
+    }
+
+    document.querySelectorAll(".card .table tr").forEach((tr) => {
+      const tds = tr.querySelectorAll("td");
+      if (tds.length < 3) return;
+      const v = num(tds[1].textContent) || 0;
+      const l = num(tds[2].textContent);
+      if (!(l > 0)) return;
+      const pct = Math.min(100, (v / l) * 100);
+      const b = el("div", "sv-cat-bar");
+      const fill = el("span");
+      fill.style.width = `${pct}%`;
+      b.appendChild(fill);
+      tds[0].appendChild(b);
+      if (v >= l) {
+        tr.classList.add("sv-cat-full");
+        tds[0].appendChild(el("span", "sv-tag-full", "Limite atingido"));
+      }
+    });
+  };
+
+  // 7. New activity form: date limits, title counter, category limit info
+  const parseCategoryOption = (text) => {
+    const m = text.match(/\(([^()]*)\)\s*$/);
+    const info = m ? m[1] : "";
+    const ate = info.match(/At[eé]\s*(\d+)\s*h/i);
+    const per = info.match(/(\d+)\s*h\s*por\s*([\wçãõé]+)/i);
+    return {
+      name: text.replace(/\s*\([^()]*\)\s*$/, "").trim(),
+      limit: ate ? Number(ate[1]) : null,
+      perItem: per ? Number(per[1]) : null,
+      perWhat: per ? per[2] : null,
+    };
+  };
+
+
+  let dashboardPromise = null;
+  const loadDashboard = () => {
+    dashboardPromise ||= fetch("/sivac/certificados/", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+      .then((html) => parseCategoryTable(new DOMParser().parseFromString(html, "text/html")))
+      .catch(() => null);
+    return dashboardPromise;
+  };
+
+  const enhanceFormHelpers = () => {
+    const form = document.querySelector("form[action*='novo_certificado']");
+    if (!form || form.dataset.svHelpers) return;
+    form.dataset.svHelpers = "1";
+
+    const date = form.querySelector("#id_data_emissao");
+    if (date) {
+      const d = new Date();
+      const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (date.type !== "date") date.type = "date";
+      date.max = today;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) date.value = "";
+    }
+
+    const title = form.querySelector("#id_titulo");
+    if (title) {
+      const max = Number(title.getAttribute("maxlength")) || 150;
+      const counter = el("small", "sv-counter");
+      const upd = () => {
+        counter.textContent = `${title.value.length}/${max}`;
+        counter.classList.toggle("is-near", title.value.length > max * 0.9);
+      };
+      title.addEventListener("input", upd);
+      title.after(counter);
+      upd();
+    }
+
+    const select = form.querySelector("#id_categoria");
+    const horas = form.querySelector("#id_horas");
+    if (!select) return;
+    const catGroup = select.closest(".form-group") || select.parentNode;
+
+    const info = el("div", "sv-cat-info");
+    info.hidden = true;
+    catGroup.appendChild(info);
+
+    let catMap = null;
+    const render = () => {
+      const opt = select.options[select.selectedIndex];
+      if (!opt || !opt.value) {
+        info.hidden = true;
+        return;
+      }
+      const cat = parseCategoryOption(opt.text);
+      const h = num(horas?.value);
+      const lines = [];
+      let warn = null;
+      if (cat.limit) {
+        const done = catMap?.get(norm(cat.name));
+        if (done) {
+          const left = Math.max(0, cat.limit - done.validada);
+          lines.push(`Limite: <b>${fmtH(cat.limit)}</b> · Já validadas: <b>${fmtH(done.validada)}</b> · Disponível: <b>${fmtH(left)}</b>`);
+          if (left === 0) warn = "Você já atingiu o limite desta categoria. Estas horas não vão contar.";
+          else if (h > left) warn = `Só ${fmtH(left)} destas ${fmtH(h)} vão contar nesta categoria.`;
+        } else {
+          lines.push(`Limite da categoria: <b>${fmtH(cat.limit)}</b>`);
+          if (h > cat.limit) warn = `Só ${fmtH(cat.limit)} destas ${fmtH(h)} vão contar nesta categoria.`;
+        }
+        lines.push(`<span class="sv-dim">Não considera horas ainda em análise.</span>`);
+      } else if (cat.perItem) {
+        lines.push(`Esta categoria vale <b>${fmtH(cat.perItem)} por ${cat.perWhat}</b>, sem limite total.`);
+      }
+      if (!lines.length) {
+        info.hidden = true;
+        return;
+      }
+      info.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
+      if (warn) info.appendChild(el("div", "sv-cat-warn", warn));
+      info.hidden = false;
+    };
+
+    select.addEventListener("change", render);
+    horas?.addEventListener("input", render);
+    loadDashboard().then((m) => {
+      catMap = m;
+      render();
+    });
+    render();
+  };
+
+  // 8. Extras: page titles, active nav, favicon, certificate viewer actions
+  const enhanceExtras = () => {
+    if (document.documentElement.dataset.svExtras) return;
+    document.documentElement.dataset.svExtras = "1";
+    const p = path();
+
+    // Active nav link
+    document.querySelectorAll("nav .nav-link[href]").forEach((a) => {
+      if (new URL(a.href, location.href).pathname.replace(/\/*$/, "/") === p) a.classList.add("active");
+    });
+
+    // Tab title
+    const titles = [
+      [/\/certificados\/$/, "Início"],
+      [/\/todos\/$/, "Atividades"],
+      [/\/novo_certificado\/$/, "Cadastrar atividade"],
+      [/\/usuario\/$/, "Meu perfil"],
+      [/\/certificados\/(\d+)\/$/, "Atividade"],
+    ];
+    const hit = titles.find(([re]) => re.test(p));
+    if (hit) document.title = `${hit[1]} · SIVAC`;
+
+    // Favicon (site returns 404 for /favicon.ico)
+    if (!document.querySelector("link[rel~='icon']")) {
+      const icon = document.createElement("link");
+      icon.rel = "icon";
+      icon.href =
+        "data:image/svg+xml," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#2563eb"/><path d="M9 16.5l4.5 4.5L23 11.5" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        );
+      document.head.appendChild(icon);
+    }
+
+    // Hide empty headings left by the templates
+    document.querySelectorAll("body > .px-sm-3 h2, body > .px-sm-3 h3").forEach((h) => {
+      if (!h.textContent.trim()) h.classList.add("sv-hidden");
+    });
+
+    // Certificate viewer: open/download buttons + back link
+    const media = document.querySelector("embed[src*='/media_sivac/'], img[src*='/media_sivac/'], embed.pdf, img.imagem");
+    if (media && /\/certificados\/\d+\/$/.test(p)) {
+      const src = media.getAttribute("src");
+      const actions = document.querySelector(".botoes-Vercertificado") || (() => {
+        const c = el("div", "botoes-Vercertificado");
+        media.after(c);
+        return c;
+      })();
+      const open = el("a", "btn btn-outline-secondary", "Abrir em nova aba");
+      open.href = src;
+      open.target = "_blank";
+      open.rel = "noopener";
+      const dl = el("a", "btn btn-outline-secondary", "Baixar");
+      dl.href = src;
+      dl.download = "";
+      actions.prepend(open, dl);
+
+      const container = document.querySelector("body > .px-sm-3");
+      if (container && !container.querySelector(".sv-back")) {
+        const back = el("a", "sv-back", "← Voltar para atividades");
+        back.href = "/sivac/certificados/todos/";
+        container.prepend(back);
+      }
+    }
+  };
+
   const runEnhancers = () => {
     if (!settings.enabled) return;
+    if (settings.enableExtras) enhanceExtras();
+    if (settings.enableHideStudent) enhanceHideStudent();
+    if (settings.enableListTools) enhanceListTools();
+    if (settings.enableDashboard) enhanceDashboard();
+    if (settings.enableFormHelpers) enhanceFormHelpers();
     if (settings.enableHoursGuard) enhanceHoursGuard();
     if (settings.enableFileDrop) enhanceFileDrop();
     if (settings.enableSearchSelect) enhanceSearchSelect();

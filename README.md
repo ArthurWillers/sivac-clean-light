@@ -4,16 +4,34 @@ Tema claro moderno e melhorias de usabilidade para o **SIVAC** (<a href="https:/
 
 ## O que muda
 
-- **Visual claro limpo**: navbar, cards, tabelas, formulários e badges de status (`Em análise`, `Aprovado`, `Recusado`) redesenhados sem quebrar o Bootstrap 5 original.
-- **Dashboard alinhado**: cards de horas com mesma altura e tabela de carga horária sem bordas duplicadas.
-- **Select de categoria com busca**: substitui o `<select>` gigante por um dropdown com filtro de texto e quebra de linha.
-- **Upload com Drag & Drop**: arraste o PDF/imagem direto para o campo de certificado, com preview do nome/tamanho e botão **Remover arquivo**.
-- **Proteção de carga horária**: impede valores negativos no campo de horas.
-- **Visualizador de certificado**: PDF/imagem e cartão de detalhes alinhados na mesma largura com botão de ação compacto.
+### Geral e Visual
+- **Tema claro limpo**: navbar, cards, tabelas, formulários e badges de status (`Em análise`, `Aprovado`, `Recusado`) redesenhados sem quebrar o Bootstrap 5 original.
+- **Navegação e aba**: destaque automático do link ativo no menu, títulos descritivos na aba do navegador, remoção de títulos vazios (`<h2>`/`<h3>`) e favicon próprio.
+- **Popup de configuração** *(extensão)*: ligue ou desligue cada recurso individualmente direto pelo ícone da extensão.
+
+### Início (Dashboard)
+- **Card de progresso unificado**: substitui os 4 cards desiguais por um resumo principal com barra de progresso (horas **validadas** + **em análise**), cálculo de quantas horas faltam e blocos compactos de métricas.
+- **Progresso por categoria**: barra visual na tabela de carga horária e selo **Limite atingido** quando a categoria chega ao máximo.
+
+### Atividades
+- **Busca segura e instantânea**: substitui a busca original (que usava `eval()`) por filtro seguro que ignora acentos e encontra termos em qualquer parte do título, data ou situação — com lupa dentro do campo, atalho `/` para focar e `Esc` para limpar.
+- **Resumo e filtros por status**: chips clicáveis (`Em análise`, `Aprovadas`, `Recusadas`, `Com erro`) com contagem e soma de horas, além de estado vazio amigável.
+- **Tabela mais limpa**: oculta automaticamente a coluna **Estudante** quando todas as linhas são suas (preservando a coluna em visões de coordenação) e torna a linha inteira clicável (`Ctrl+clique` abre em nova aba).
+
+### Cadastrar Atividade
+- **Select de categoria com busca**: substitui o `<select>` de 31 opções por um dropdown pesquisável com quebra de linha.
+- **Limites da categoria em tempo real**: exibe o limite da categoria selecionada, quantas horas você já tem validadas nela e avisa quando o valor informado ultrapassa o disponível.
+- **Upload com Drag & Drop**: arraste o PDF ou imagem direto para o campo de certificado, com preview do nome/tamanho e botão **Remover arquivo**.
+- **Validações úteis**: impede horas negativas, limita a data da atividade até hoje e adiciona contador de caracteres no título (`150`).
+
+### Visualizador de Certificado
+- **Layout alinhado**: PDF/imagem e cartão de detalhes na mesma largura, com botões **Abrir em nova aba**, **Baixar**, **Deletar** e link **← Voltar para atividades**.
 
 ---
 
-## Opção 1 — Instalação em 1 clique (Recomendado — todos os navegadores)
+## Instalação
+
+### Opção 1 — Userscript em 1 clique (Recomendado — todos os navegadores)
 
 Usando **Tampermonkey** ou **Violentmonkey**, a instalação é feita em 1 clique e recebe atualizações automáticas:
 
@@ -29,34 +47,30 @@ Usando **Tampermonkey** ou **Violentmonkey**, a instalação é feita em 1 cliqu
 
 ---
 
-## Opção 2 — Instalar como Extensão (sem Tampermonkey)
+### Opção 2 — Extensão (sem Tampermonkey, com popup de ajustes)
 
 Baixe o arquivo **`sivac-clean-light.zip`** na página de <a href="https://github.com/ArthurWillers/sivac-clean-light/releases/latest" target="_blank" rel="noopener noreferrer"><strong>Releases</strong></a> e extraia a pasta no seu computador (ou faça `git clone` deste repositório e use a pasta `extension/`).
 
-### Google Chrome / Chromium
-1. Abra `chrome://extensions` na barra de endereços.
-2. Ative o **Modo do desenvolvedor** (canto superior direito).
-3. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta extraída (`extension/`).
+#### Chrome / Chromium / Brave / Edge / Opera
+1. Abra a página de extensões do navegador (`chrome://extensions`, `brave://extensions`, `edge://extensions` ou `opera://extensions`).
+2. Ative o **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta `extension/`.
 
-### Brave
-1. Abra `brave://extensions`.
-2. Ative o **Modo do desenvolvedor** (canto superior direito).
-3. Clique em **Carregar sem compactação** e selecione a pasta extraída (`extension/`).
-
-### Microsoft Edge
-1. Abra `edge://extensions`.
-2. Ative o **Modo de desenvolvedor** (menu lateral esquerdo ou canto inferior).
-3. Clique em **Carregar sem pacote** e selecione a pasta extraída (`extension/`).
-
-### Opera / Opera GX
-1. Abra `opera://extensions`.
-2. Ative o **Modo de desenvolvedor** (canto superior direito).
-3. Clique em **Carregar sem compactação** e selecione a pasta extraída (`extension/`).
-
-### Mozilla Firefox / Zen / LibreWolf
+#### Mozilla Firefox / Zen / LibreWolf
 > O Firefox exige assinatura para extensões permanentes fora da loja Mozilla. Para uso permanente no Firefox sem loja, recomendamos a **Opção 1 (Violentmonkey/Tampermonkey)**.
 
 Para testar temporariamente como extensão:
 1. Abra `about:debugging#/runtime/this-firefox`.
 2. Clique em **Carregar extensão temporária...**.
-3. Selecione o arquivo `manifest.json` dentro da pasta extraída (`extension/`).
+3. Selecione o arquivo `manifest.json` dentro da pasta `extension/`.
+
+---
+
+## Desenvolvimento
+
+- Os arquivos fonte ficam em `extension/` (`sivac.js`, `sivac.css`, `popup.*`, `manifest.json`).
+- O userscript em `userscript/sivac-clean-light.user.js` é gerado automaticamente a partir de `extension/`:
+
+```bash
+node scripts/build-userscript.mjs
+```
