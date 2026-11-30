@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>SIVAC Clean Light</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="sv-pop-head">
+    <span class="sv-pop-title">SIVAC Clean Light</span>
+    <span class="sv-pop-ver">v1.3</span>
+  </header>
+
+  <main class="sv-pop-body">
+    <label class="sv-pop-row sv-pop-master">
+      <span>Ativar SIVAC Clean</span>
+      <input type="checkbox" id="enabled">
+    </label>
+
+    <div class="sv-pop-divider"></div>
+
+    <div id="subOptions" class="sv-pop-group">
+      <label class="sv-pop-row">
+        <span>Tema visual (CSS)</span>
+        <input type="checkbox" id="enableCss">
+      </label>
+      <label class="sv-pop-row">
+        <span>Drag &amp; Drop de certificado</span>
+        <input type="checkbox" id="enableFileDrop">
+      </label>
+      <label class="sv-pop-row">
+        <span>Select de categoria com busca</span>
+        <input type="checkbox" id="enableSearchSelect">
+      </label>
+      <label class="sv-pop-row">
+        <span>Proteção de carga horária</span>
+        <input type="checkbox" id="enableHoursGuard">
+      </label>
+    </div>
+  </main>
+
+  <footer class="sv-pop-foot">
+    CSS aplica na hora; widgets recarregue com F5.
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

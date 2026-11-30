@@ -1,7 +1,35 @@
 (() => {
+  const DEFAULTS = {
+    enabled: true,
+    enableCss: true,
+    enableFileDrop: true,
+    enableSearchSelect: true,
+    enableHoursGuard: true,
+  };
+
+  let settings = { ...DEFAULTS };
+  let domInitialized = false;
+  const CSS_LINK_ID = "sv-clean-css";
+
+  const syncCss = (active) => {
+    const existing = document.getElementById(CSS_LINK_ID);
+    if (active) {
+      if (existing) return;
+      const link = document.createElement("link");
+      link.id = CSS_LINK_ID;
+      link.rel = "stylesheet";
+      link.href = chrome.runtime.getURL("sivac.css");
+      (document.head || document.documentElement).appendChild(link);
+    } else if (existing) {
+      existing.remove();
+    }
+  };
+
   // 1. Prevent negative hours on #id_horas
-  const horas = document.querySelector('input[name="horas"], #id_horas');
-  if (horas) {
+  const enhanceHoursGuard = () => {
+    const horas = document.querySelector('input[name="horas"], #id_horas');
+    if (!horas || horas.dataset.svHoursEnhanced) return;
+    horas.dataset.svHoursEnhanced = "1";
     horas.setAttribute("min", "1");
     horas.setAttribute("step", "1");
     horas.addEventListener("keydown", (e) => {
@@ -12,11 +40,12 @@
         horas.value = Math.abs(Number(horas.value)) || "";
       }
     });
-  }
+  };
 
   // 2. Drag & drop zone for file input
-  const fileInput = document.querySelector('input[type="file"]');
-  if (fileInput && !fileInput.dataset.svEnhanced) {
+  const enhanceFileDrop = () => {
+    const fileInput = document.querySelector('input[type="file"]');
+    if (!fileInput || fileInput.dataset.svEnhanced) return;
     fileInput.dataset.svEnhanced = "1";
     const zone = document.createElement("div");
     zone.className = "sv-dropzone";
@@ -79,11 +108,12 @@
         fileInput.dispatchEvent(new Event("change", { bubbles: true }));
       }
     });
-  }
+  };
 
   // 3. Searchable, wrapped custom select for #id_categoria
-  const select = document.querySelector("#id_categoria, select[name='categoria']");
-  if (select && !select.dataset.svEnhanced) {
+  const enhanceSearchSelect = () => {
+    const select = document.querySelector("#id_categoria, select[name='categoria']");
+    if (!select || select.dataset.svEnhanced) return;
     select.dataset.svEnhanced = "1";
     select.classList.add("sv-hidden-select");
 
@@ -158,5 +188,46 @@
     wrapper.appendChild(menu);
     select.parentNode.insertBefore(wrapper, select.nextSibling);
     syncTrigger();
+  };
+
+  const runEnhancers = () => {
+    if (!settings.enabled) return;
+    if (settings.enableHoursGuard) enhanceHoursGuard();
+    if (settings.enableFileDrop) enhanceFileDrop();
+    if (settings.enableSearchSelect) enhanceSearchSelect();
+  };
+
+  const onDomReady = () => {
+    if (domInitialized) return;
+    domInitialized = true;
+    syncCss(settings.enabled && settings.enableCss);
+    runEnhancers();
+  };
+
+  const bootstrap = () => {
+    syncCss(settings.enabled && settings.enableCss);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", onDomReady, { once: true });
+    } else {
+      onDomReady();
+    }
+  };
+
+  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+    chrome.storage.local.get(DEFAULTS, (stored) => {
+      settings = { ...DEFAULTS, ...stored };
+      bootstrap();
+    });
+
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local") return;
+      for (const [key, change] of Object.entries(changes)) {
+        settings[key] = change.newValue;
+      }
+      syncCss(settings.enabled && settings.enableCss);
+      if (domInitialized) runEnhancers();
+    });
+  } else {
+    bootstrap();
   }
 })();
