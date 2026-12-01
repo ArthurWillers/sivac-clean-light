@@ -19,7 +19,7 @@ Tema claro moderno e melhorias de usabilidade para o **SIVAC** (<a href="https:/
 - **Tabela mais limpa**: oculta automaticamente a coluna **Estudante** quando todas as linhas são suas (preservando a coluna em visões de coordenação) e torna a linha inteira clicável (`Ctrl+clique` abre em nova aba).
 
 ### Cadastrar Atividade
-- **Select de categoria com busca**: substitui o `<select>` de 31 opções por um dropdown pesquisável com quebra de linha.
+- **Select de categoria com busca**: substitui o `<select>` padrão por um dropdown pesquisável com quebra de linha para as categorias do seu curso.
 - **Limites da categoria em tempo real**: exibe o limite da categoria selecionada, quantas horas você já tem validadas nela e avisa quando o valor informado ultrapassa o disponível.
 - **Upload com Drag & Drop**: arraste o PDF ou imagem direto para o campo de certificado, com preview do nome/tamanho e botão **Remover arquivo**.
 - **Validações úteis**: impede horas negativas, limita a data da atividade até hoje e adiciona contador de caracteres no título (`150`).
