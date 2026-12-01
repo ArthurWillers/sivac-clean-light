@@ -16,7 +16,7 @@ Tema claro moderno e melhorias de usabilidade para o **SIVAC** (<a href="https:/
 ### Atividades
 - **Busca segura e instantânea**: substitui a busca original (que usava `eval()`) por filtro seguro que ignora acentos e encontra termos em qualquer parte do título, data ou situação — com lupa dentro do campo, atalho `/` para focar e `Esc` para limpar.
 - **Resumo e filtros por status**: chips clicáveis (`Em análise`, `Aprovadas`, `Recusadas`, `Com erro`) com contagem e soma de horas, além de estado vazio amigável.
-- **Tabela mais limpa**: oculta automaticamente a coluna **Estudante** quando todas as linhas são suas (preservando a coluna em visões de coordenação) e torna a linha inteira clicável (`Ctrl+clique` abre em nova aba).
+- **Tabela mais limpa**: oculta automaticamente a coluna **Estudante** quando todas as linhas têm o mesmo nome e torna a linha inteira clicável (`Ctrl+clique` abre em nova aba).
 
 ### Cadastrar Atividade
 - **Select de categoria com busca**: substitui o `<select>` padrão por um dropdown pesquisável com quebra de linha para as categorias do seu curso.
