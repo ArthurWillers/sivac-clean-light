@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SIVAC Clean Light
 // @namespace    https://github.com/ArthurWillers/sivac-clean-light
-// @version      1.4.0
+// @version      1.4.1
 // @description  Tema claro moderno, busca e filtros na lista, progresso no início, ajuda de limites no cadastro e mais para o SIVAC (IFFar FW).
 // @author       ArthurWillers
 // @match        https://www2.fw.iffarroupilha.edu.br/sivac*
