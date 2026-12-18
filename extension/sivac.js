@@ -46,7 +46,9 @@
       .toLowerCase()
       .trim();
   const num = (s) => {
-    const m = String(s || "").replace(",", ".").match(/-?\d+(\.\d+)?/);
+    const raw = String(s || "").replace(/\s+/g, "");
+    const normalized = raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw;
+    const m = normalized.match(/-?\d+(\.\d+)?/);
     return m ? Number(m[0]) : NaN;
   };
   const el = (tag, cls, text) => {
@@ -55,7 +57,7 @@
     if (text != null) n.textContent = text;
     return n;
   };
-  const fmtH = (h) => `${Number.isInteger(h) ? h : h.toFixed(1).replace(".", ",")}h`;
+  const fmtH = (h) => (!Number.isFinite(h) ? "—" : `${Number.isInteger(h) ? h : h.toFixed(1).replace(".", ",")}h`);
   const path = () => location.pathname.replace(/\/*$/, "/");
 
   // 1. Prevent negative hours on #id_horas
@@ -132,9 +134,31 @@
         zone.classList.remove("is-dragover");
       }),
     );
+    const acceptsFile = (file) => {
+      const accept = (fileInput.getAttribute("accept") || "").trim();
+      if (!accept) return true;
+      const name = file.name.toLowerCase();
+      return accept
+        .split(",")
+        .map((tok) => tok.trim().toLowerCase())
+        .filter(Boolean)
+        .some((tok) =>
+          tok.startsWith(".") ? name.endsWith(tok) : tok.endsWith("/*") ? file.type.startsWith(tok.slice(0, -1)) : file.type === tok,
+        );
+    };
+
     zone.addEventListener("drop", (e) => {
       const files = e.dataTransfer?.files;
       if (files && files.length > 0) {
+        if (!acceptsFile(files[0])) {
+          fileLabel.textContent = `Arquivo não aceito: ${files[0].name}`;
+          zone.classList.add("sv-dropzone-error");
+          setTimeout(() => {
+            zone.classList.remove("sv-dropzone-error");
+            updateLabel();
+          }, 3000);
+          return;
+        }
         const dt = new DataTransfer();
         dt.items.add(files[0]);
         fileInput.files = dt.files;
@@ -156,6 +180,8 @@
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "sv-select-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
 
     const menu = document.createElement("div");
     menu.className = "sv-select-menu";
@@ -164,9 +190,18 @@
     search.type = "text";
     search.className = "sv-select-search";
     search.placeholder = "Filtrar categoria...";
+    search.setAttribute("aria-label", "Filtrar categoria");
 
     const list = document.createElement("div");
     list.className = "sv-select-list";
+    list.id = "sv-categoria-listbox";
+    list.setAttribute("role", "listbox");
+    trigger.setAttribute("aria-controls", list.id);
+
+    const setOpen = (open) => {
+      wrapper.classList.toggle("is-open", open);
+      trigger.setAttribute("aria-expanded", String(open));
+    };
 
     const syncTrigger = () => {
       const opt = select.options[select.selectedIndex];
@@ -175,20 +210,23 @@
     };
 
     const renderOptions = (query = "") => {
-      const q = query.trim().toLowerCase();
+      const q = norm(query);
       list.innerHTML = "";
       Array.from(select.options).forEach((opt, idx) => {
-        if (!opt.value) return;
-        if (q && !opt.text.toLowerCase().includes(q)) return;
+        if (!opt.value || opt.disabled) return;
+        if (q && !norm(opt.text).includes(q)) return;
         const item = document.createElement("button");
         item.type = "button";
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", String(idx === select.selectedIndex));
         item.className = "sv-select-option" + (idx === select.selectedIndex ? " is-selected" : "");
         item.textContent = opt.text;
         item.addEventListener("click", () => {
           select.selectedIndex = idx;
           select.dispatchEvent(new Event("change", { bubbles: true }));
           syncTrigger();
-          wrapper.classList.remove("is-open");
+          setOpen(false);
+          trigger.focus();
         });
         list.appendChild(item);
       });
@@ -202,7 +240,7 @@
 
     trigger.addEventListener("click", () => {
       const opening = !wrapper.classList.contains("is-open");
-      wrapper.classList.toggle("is-open", opening);
+      setOpen(opening);
       if (opening) {
         search.value = "";
         renderOptions();
@@ -210,10 +248,51 @@
       }
     });
 
+    trigger.addEventListener("keydown", (e) => {
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !wrapper.classList.contains("is-open")) {
+        e.preventDefault();
+        trigger.click();
+      }
+    });
+
     search.addEventListener("input", () => renderOptions(search.value));
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+      } else if (e.key === "ArrowDown") {
+        const first = list.querySelector(".sv-select-option");
+        if (first) {
+          e.preventDefault();
+          first.focus();
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        trigger.focus();
+      }
+    });
+    list.addEventListener("keydown", (e) => {
+      const items = Array.from(list.querySelectorAll(".sv-select-option"));
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const next = e.key === "ArrowDown" ? Math.min(items.length - 1, idx + 1) : Math.max(0, idx - 1);
+        (items[next] || items[0])?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        items[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        trigger.focus();
+      }
+    });
     select.addEventListener("change", syncTrigger);
     document.addEventListener("click", (e) => {
-      if (!wrapper.contains(e.target)) wrapper.classList.remove("is-open");
+      if (!wrapper.contains(e.target)) setOpen(false);
     });
 
     menu.appendChild(search);
@@ -232,6 +311,7 @@
     if (!table) return;
     const idx = th.cellIndex;
     const rows = Array.from(table.querySelectorAll("tr.elementos_tabela"));
+    if (!rows.length) return;
     // Only hide when every row has the same student (staff views list many students).
     const names = new Set(rows.map((tr) => norm(tr.cells[idx]?.textContent)));
     if (names.size > 1) return;
@@ -258,6 +338,9 @@
     const fresh = search.cloneNode(false);
     fresh.removeAttribute("onkeyup");
     fresh.removeAttribute("oninput");
+    Array.from(fresh.attributes).forEach((attr) => {
+      if (/^on/i.test(attr.name)) fresh.removeAttribute(attr.name);
+    });
     fresh.dataset.svEnhanced = "1";
     fresh.value = "";
     fresh.placeholder = "Buscar por título, data ou situação…  (atalho: /)";
@@ -414,7 +497,7 @@
 
       const left = el("div", "sv-hero-pct");
       left.append(el("span", "sv-hero-label", "Progresso"), el("strong", null, `${Math.round(pv)}%`));
-      const status = progress.body.querySelector("p")?.cloneNode(true);
+      const status = progress.body?.querySelector("p")?.cloneNode(true);
       if (status) left.appendChild(status);
 
       const right = el("div", "sv-hero-right");
@@ -502,7 +585,10 @@
     dashboardPromise ||= fetch("/sivac/certificados/", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((html) => parseCategoryTable(new DOMParser().parseFromString(html, "text/html")))
-      .catch(() => null);
+      .catch(() => {
+        dashboardPromise = null;
+        return null;
+      });
     return dashboardPromise;
   };
 
@@ -615,7 +701,7 @@
       icon.href =
         "data:image/svg+xml," +
         encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M7 3h11l7 7v19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#2563eb"/><path d="M18 3v7h7" fill="#93c5fd"/><path d="M11 18.5l3.2 3.2L21.5 14.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="26" fill="#2563eb"/><text x="64" y="95" text-anchor="middle" font-family="Inter,sans-serif" font-size="82" font-weight="900" fill="#ffffff">V</text></svg>',
         );
       document.head.appendChild(icon);
     }
@@ -654,14 +740,24 @@
 
   const runEnhancers = () => {
     if (!settings.enabled) return;
-    if (settings.enableExtras) enhanceExtras();
-    if (settings.enableHideStudent) enhanceHideStudent();
-    if (settings.enableListTools) enhanceListTools();
-    if (settings.enableDashboard) enhanceDashboard();
-    if (settings.enableFormHelpers) enhanceFormHelpers();
-    if (settings.enableHoursGuard) enhanceHoursGuard();
-    if (settings.enableFileDrop) enhanceFileDrop();
-    if (settings.enableSearchSelect) enhanceSearchSelect();
+    const jobs = [
+      [settings.enableExtras, enhanceExtras],
+      [settings.enableHideStudent, enhanceHideStudent],
+      [settings.enableListTools, enhanceListTools],
+      [settings.enableDashboard, enhanceDashboard],
+      [settings.enableFormHelpers, enhanceFormHelpers],
+      [settings.enableHoursGuard, enhanceHoursGuard],
+      [settings.enableFileDrop, enhanceFileDrop],
+      [settings.enableSearchSelect, enhanceSearchSelect],
+    ];
+    for (const [on, fn] of jobs) {
+      if (!on) continue;
+      try {
+        fn();
+      } catch (err) {
+        console.warn("[SIVAC Clean]", fn.name, err);
+      }
+    }
   };
 
   const onDomReady = () => {
@@ -688,8 +784,8 @@
 
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local") return;
-      for (const [key, change] of Object.entries(changes)) {
-        settings[key] = change.newValue;
+      for (const key of Object.keys(DEFAULTS)) {
+        if (key in changes) settings[key] = changes[key].newValue ?? DEFAULTS[key];
       }
       syncCss(settings.enabled && settings.enableCss);
       if (domInitialized) runEnhancers();

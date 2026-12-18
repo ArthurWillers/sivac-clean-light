@@ -568,8 +568,8 @@ body > .px-sm-3 .row > [class*="col"] {
   white-space: nowrap !important;
 }
 
-/* Dropzone for file input */
-.sv-hidden-file {
+/* Dropzone for file input — specificity must beat input[type="file"] above */
+input[type="file"].sv-hidden-file {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
@@ -639,10 +639,16 @@ body > .px-sm-3 .row > [class*="col"] {
   background-color: var(--sv-red-bg) !important;
 }
 
-/* Custom wrapped & searchable select */
+/* Custom wrapped & searchable select — visually hidden but still focusable,
+   so native validation of a required empty select can anchor its bubble. */
 select.sv-hidden-select,
 .sv-hidden-select {
-  display: none !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 .sv-select {
@@ -746,14 +752,10 @@ select.sv-hidden-select,
   font-size: 0.85rem !important;
 }
 
-/* ---------- v1.4 enhancements ---------- */
+/* ---------- v1.4.x enhancements ---------- */
 .sv-hidden,
 .sv-col-hidden {
   display: none !important;
-}
-
-.nav-link.active {
-  color: #fff !important;
 }
 
 /* Activities list */
@@ -1079,6 +1081,52 @@ select.sv-hidden-select,
   .sv-hero-top {
     grid-template-columns: 1fr !important;
     gap: 16px !important;
+  }
+
+  /* Lista de atividades: botão vira bloco acima da busca (float-end sobrepunha o input) */
+  .px-sm-3 > a.btn-success.float-end {
+    float: none !important;
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+    padding: 10px 14px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .div_barra_pesquisa {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* Accessibility: visible focus on custom controls, dropzone keyboard focus,
+   rejected-drop feedback, and reduced-motion support. */
+.sv-select-trigger:focus-visible,
+.sv-select-option:focus-visible,
+.sv-chip:focus-visible,
+.sv-select-search:focus-visible {
+  outline: 2px solid var(--sv-accent) !important;
+  outline-offset: 2px !important;
+}
+
+.sv-dropzone:focus-within {
+  border-color: var(--sv-accent) !important;
+  background-color: #eff6ff !important;
+}
+
+.sv-dropzone-error {
+  border-color: var(--sv-red) !important;
+  background-color: var(--sv-red-bg) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-dropzone,
+  .sv-progress span,
+  .sv-cat-bar span,
+  .nav-link {
+    transition: none !important;
   }
 }
 
