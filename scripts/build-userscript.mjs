@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Generates userscript/sivac-clean-light.user.js from extension/sivac.css + extension/sivac.js.
 // Usage: node scripts/build-userscript.mjs
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,5 +32,7 @@ const SV_INLINE_CSS = ${JSON.stringify(css)};
 
 ${js.trim()}
 `;
-writeFileSync(join(root, "userscript/sivac-clean-light.user.js"), out);
+const outPath = join(root, "userscript/sivac-clean-light.user.js");
+mkdirSync(dirname(outPath), { recursive: true });
+writeFileSync(outPath, out);
 console.log(`userscript v${manifest.version} written (${out.length} bytes)`);

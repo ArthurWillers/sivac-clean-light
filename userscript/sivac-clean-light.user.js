@@ -654,28 +654,43 @@ const SV_INLINE_CSS = ":root {\n  --sv-canvas: #f5f7fa;\n  --sv-surface: #ffffff
       }
       const cat = parseCategoryOption(opt.text);
       const h = num(horas?.value);
-      const lines = [];
+      const rows = [];
       let warn = null;
       if (cat.limit) {
         const done = catMap?.get(norm(cat.name));
         if (done) {
           const left = Math.max(0, cat.limit - done.validada);
-          lines.push(`Limite: <b>${fmtH(cat.limit)}</b> · Já validadas: <b>${fmtH(done.validada)}</b> · Disponível: <b>${fmtH(left)}</b>`);
+          const row = el("div");
+          row.append(
+            "Limite: ",
+            el("b", null, fmtH(cat.limit)),
+            " · Já validadas: ",
+            el("b", null, fmtH(done.validada)),
+            " · Disponível: ",
+            el("b", null, fmtH(left)),
+          );
+          rows.push(row);
           if (left === 0) warn = "Você já atingiu o limite desta categoria. Estas horas não vão contar.";
           else if (h > left) warn = `Só ${fmtH(left)} destas ${fmtH(h)} vão contar nesta categoria.`;
         } else {
-          lines.push(`Limite da categoria: <b>${fmtH(cat.limit)}</b>`);
+          const row = el("div");
+          row.append("Limite da categoria: ", el("b", null, fmtH(cat.limit)));
+          rows.push(row);
           if (h > cat.limit) warn = `Só ${fmtH(cat.limit)} destas ${fmtH(h)} vão contar nesta categoria.`;
         }
-        lines.push(`<span class="sv-dim">Não considera horas ainda em análise.</span>`);
+        const note = el("div");
+        note.append(el("span", "sv-dim", "Não considera horas ainda em análise."));
+        rows.push(note);
       } else if (cat.perItem) {
-        lines.push(`Esta categoria vale <b>${fmtH(cat.perItem)} por ${cat.perWhat}</b>, sem limite total.`);
+        const row = el("div");
+        row.append("Esta categoria vale ", el("b", null, `${fmtH(cat.perItem)} por ${cat.perWhat}`), ", sem limite total.");
+        rows.push(row);
       }
-      if (!lines.length) {
+      if (!rows.length) {
         info.hidden = true;
         return;
       }
-      info.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
+      info.replaceChildren(...rows);
       if (warn) info.appendChild(el("div", "sv-cat-warn", warn));
       info.hidden = false;
     };
@@ -792,6 +807,11 @@ const SV_INLINE_CSS = ":root {\n  --sv-canvas: #f5f7fa;\n  --sv-surface: #ffffff
       onDomReady();
     }
   };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { DEFAULTS, norm, num, fmtH, parseCategoryOption, parseCategoryTable };
+    return;
+  }
 
   if (typeof chrome !== "undefined" && chrome.storage?.local) {
     chrome.storage.local.get(DEFAULTS, (stored) => {
